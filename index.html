@@ -1,0 +1,712 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Buat Sayang</title>
+<meta name="claude:search" content="Halaman ulang tahun interaktif untuk dibuka di HP. Mulai dari tombol, lalu kue dengan lima lilin yang dimatikan satu per satu sampai konfeti meledak, kotak kado yang kabur kalau kuis lima soal dijawab salah, dan surat yang muncul huruf demi huruf. Tampilan gelap dengan warna pink dan cahaya lilin, ada musik lembut.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Caveat:wght@500;600&family=Nunito:wght@500;700;800&display=swap">
+<style>
+/* Layout: satu layar penuh per tahap (mulai, kue, kado, surat), saling pudar. Semua tahap numpuk, yang aktif saja yang terlihat.
+   Satu look gelap yang sengaja dipilih, jadi tidak ada versi terang. */
+:root {
+  --bg: #130c1b;
+  --bg2: #22132f;
+  --cream: #fff0dc;
+  --pink: #ff8fb1;
+  --pink-deep: #e0587f;
+  --candle: #ffc86b;
+  --mint: #8fe3c6;
+  --lav: #b9a2ff;
+  --ink: #3a2433;
+  --muted: #b9a6c9;
+  --font-display: "Bagel Fat One", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+  --font-body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-hand: "Caveat", "Bradley Hand", "Segoe Script", cursive;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--cream);
+  font-family: var(--font-body);
+  font-size: 16px;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+*, *::before, *::after { box-sizing: border-box; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--candle); outline-offset: 3px; }
+
+.stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  padding-block: 1.25rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .7s ease;
+  text-align: center;
+}
+.stage.on { opacity: 1; pointer-events: auto; }
+
+h1, h2 { font-family: var(--font-display); font-weight: 400; margin: 0; text-wrap: balance; letter-spacing: .01em; }
+.small { color: var(--muted); font-size: .95rem; margin: 0; }
+.eyebrow { text-transform: uppercase; letter-spacing: .18em; font-size: .78rem; color: var(--muted); font-weight: 800; margin: 0; }
+
+/* ---------- Mulai ---------- */
+#start { background: radial-gradient(ellipse at 50% 38%, var(--bg2) 0%, var(--bg) 70%); }
+#start h1 { font-size: clamp(3rem, 16vw, 5rem); color: var(--pink); line-height: 1; }
+.btn {
+  min-height: 56px;
+  padding: 0 2.4rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--candle);
+  color: #3b2100;
+  font-weight: 800;
+  font-size: 1.15rem;
+  box-shadow: 0 8px 0 #c98a2a, 0 18px 30px rgba(0,0,0,.4);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.btn:active { transform: translateY(5px); box-shadow: 0 3px 0 #c98a2a, 0 8px 14px rgba(0,0,0,.4); }
+
+/* ---------- Kue ---------- */
+#cakeStage { gap: .75rem; }
+#room {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 42%, rgba(255,200,107,.32) 0%, rgba(255,200,107,0) 62%);
+  opacity: var(--lit, 1);
+  transition: opacity .8s ease;
+}
+#cakeWrap { position: relative; width: min(94vw, 440px); }
+#cakeWrap svg { display: block; width: 100%; height: auto; overflow: visible; }
+.candle { cursor: pointer; }
+.flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker .5s ease-in-out infinite alternate; }
+.candle:nth-child(2n) .flame { animation-duration: .38s; }
+.candle:nth-child(3n) .flame { animation-duration: .62s; }
+@keyframes flicker { from { transform: scale(1, 1) rotate(-3deg); } to { transform: scale(.9, 1.08) rotate(3deg); } }
+.glow { animation: pulse 1.4s ease-in-out infinite alternate; }
+@keyframes pulse { from { opacity: .55; } to { opacity: .95; } }
+.smoke { opacity: 0; fill: none; stroke: #d9cfe6; stroke-width: 2.5; stroke-linecap: round; }
+.candle.out .flame, .candle.out .glow { display: none; }
+.candle.out .smoke { animation: smoke 1.6s ease-out forwards; }
+@keyframes smoke {
+  0% { opacity: .9; transform: translateY(0) scaleY(.6); }
+  100% { opacity: 0; transform: translateY(-34px) scaleY(1.3); }
+}
+#cakeTitle { font-size: clamp(1.7rem, 8vw, 2.4rem); color: var(--cream); min-height: 2.6em; display: flex; align-items: center; justify-content: center; }
+#cakeTitle.party { color: var(--pink); }
+#cakeHint { min-height: 1.4em; }
+
+/* ---------- Kado ---------- */
+#giftStage { gap: 1rem; overflow: hidden; }
+#giftGlow {
+  position: absolute; left: 50%; top: 50%; width: 120vmax; height: 120vmax; margin: -60vmax 0 0 -60vmax; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle, rgba(255,230,160,.55) 0%, rgba(255,200,107,0) 45%);
+  transition: opacity 1s ease;
+}
+#giftGlow.on { opacity: 1; }
+#gift {
+  position: relative; z-index: 1;
+  width: min(66vw, 300px);
+  padding: 0; border: 0; background: none;
+  animation: bob 2.2s ease-in-out infinite;
+  -webkit-appearance: none;
+}
+#gift svg { display: block; width: 100%; height: auto; overflow: visible; }
+@keyframes bob { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-10px) rotate(1.5deg); } }
+#gift.flee { animation: flee .95s cubic-bezier(.5,0,.9,.5) forwards; pointer-events: none; }
+@keyframes flee {
+  0% { transform: translate(0, 0) rotate(0); }
+  14% { transform: translate(-16px, 0) rotate(-7deg); }
+  28% { transform: translate(16px, -14px) rotate(7deg); }
+  100% { transform: translate(135vw, -24px) rotate(48deg); }
+}
+#gift.back { animation: back 1s cubic-bezier(.2,.8,.3,1) forwards; pointer-events: none; }
+@keyframes back {
+  0% { transform: translate(-135vw, 0) rotate(-40deg); }
+  70% { transform: translate(14px, 0) rotate(5deg); }
+  100% { transform: translate(0, 0) rotate(0); }
+}
+#gift.hidden-away { visibility: hidden; }
+#gift.opening { animation: none; pointer-events: none; }
+#gift.opening #lid { animation: lidOff .9s cubic-bezier(.3,.7,.3,1) forwards; }
+@keyframes lidOff {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  100% { transform: translate(-30px, -120px) rotate(-24deg); opacity: 0; }
+}
+#lid { transform-box: fill-box; transform-origin: 50% 100%; }
+#giftMsg { position: relative; z-index: 1; max-width: 20rem; min-height: 3.2em; margin: 0; font-weight: 700; font-size: 1.1rem; line-height: 1.4; }
+
+/* kuis */
+#backdrop {
+  position: absolute; inset: 0; z-index: 5; background: rgba(8,4,14,.6);
+  opacity: 0; pointer-events: none; transition: opacity .35s ease;
+}
+#backdrop.on { opacity: 1; pointer-events: auto; }
+#sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 6;
+  max-width: 560px; margin: 0 auto;
+  background: var(--cream); color: var(--ink);
+  border-radius: 28px 28px 0 0;
+  padding: 1.1rem max(18px, env(safe-area-inset-right, 0px)) calc(1.25rem + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
+  transform: translateY(105%);
+  transition: transform .45s cubic-bezier(.2,.8,.2,1);
+  text-align: left;
+}
+#sheet.on { transform: translateY(0); }
+#dots { display: flex; gap: .45rem; margin-bottom: .9rem; }
+#dots i { flex: 1; height: 7px; border-radius: 4px; background: #e6cfd2; transition: background .3s; }
+#dots i.done { background: var(--pink-deep); }
+#dots i.now { background: var(--candle); }
+#qNum { margin: 0 0 .25rem; font-size: .8rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #8a6a78; }
+#qText { margin: 0 0 1rem; font-family: var(--font-body); font-weight: 800; font-size: 1.3rem; line-height: 1.3; }
+#opts { display: grid; gap: .6rem; }
+.opt {
+  min-height: 54px; padding: .7rem 1rem; text-align: left;
+  border: 2px solid #e2c6cc; border-radius: 16px; background: #fff;
+  color: var(--ink); font-weight: 700; font-size: 1.02rem;
+  transition: transform .12s ease, background .2s, border-color .2s;
+}
+.opt:active { transform: scale(.98); }
+.opt.ok { background: #cdf3e3; border-color: #2fa878; }
+.opt.bad { background: #ffd3d9; border-color: #d6455e; animation: shake .45s; }
+@keyframes shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+
+/* ---------- Surat ---------- */
+#letterStage { justify-content: center; }
+#paper {
+  position: relative;
+  width: min(100%, 520px);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 1.6rem 1.4rem 1.8rem;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0, transparent 35px, rgba(160,110,120,.16) 35px, rgba(160,110,120,.16) 36px),
+    var(--cream);
+  color: var(--ink);
+  border-radius: 6px 6px 14px 14px;
+  box-shadow: 0 24px 60px rgba(0,0,0,.55);
+  text-align: left;
+  transform: rotate(-.6deg);
+  user-select: none;
+  -webkit-user-select: none;
+  animation: rise 1s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes rise { from { transform: translateY(60px) rotate(2deg) scale(.92); opacity: 0; } to { transform: translateY(0) rotate(-.6deg) scale(1); opacity: 1; } }
+#letterText {
+  font-family: var(--font-hand); font-weight: 600; font-size: 1.5rem; line-height: 36px;
+  white-space: pre-wrap; margin: 0; min-height: 4em;
+}
+#cursor { display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; vertical-align: -.15em; background: var(--pink-deep); animation: blink .8s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+#skipHint { margin-top: .9rem; }
+
+/* ---------- Musik ---------- */
+#mute {
+  position: fixed; z-index: 20;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  right: calc(env(safe-area-inset-right, 0px) + 10px);
+  min-height: 44px; padding: 0 1rem;
+  border-radius: 999px; border: 1.5px solid rgba(255,240,220,.28);
+  background: rgba(19,12,27,.6); color: var(--cream);
+  font-weight: 800; font-size: .85rem;
+  opacity: 0; pointer-events: none; transition: opacity .5s;
+}
+#mute.on { opacity: 1; pointer-events: auto; }
+
+#confetti { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 30; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .flame, .glow, #gift { animation: none; }
+  #paper { animation: none; }
+}
+</style>
+
+<div id="room" aria-hidden="true"></div>
+
+<button id="mute" type="button" aria-label="Nyalakan atau matikan musik">Musik nyala</button>
+
+<!-- 0. Mulai -->
+<section id="start" class="stage on">
+  <p class="eyebrow">ada sesuatu buat kamu</p>
+  <h1>Sayang</h1>
+  <p class="small">Pakai headset kalau bisa, ada musiknya.</p>
+  <button id="startBtn" class="btn" type="button">Mulai</button>
+</section>
+
+<!-- 1. Kue -->
+<section id="cakeStage" class="stage">
+  <h2 id="cakeTitle">Tiup lilinnya dulu</h2>
+  <div id="cakeWrap"><svg id="cake" viewBox="0 0 320 310" role="img" aria-label="Kue ulang tahun dengan lima lilin"></svg></div>
+  <p id="cakeHint" class="small">Pencet tiap lilin sampai mati semua</p>
+</section>
+
+<!-- 2. Kado -->
+<section id="giftStage" class="stage">
+  <div id="giftGlow"></div>
+  <button id="gift" type="button" aria-label="Buka kado">
+    <svg viewBox="0 0 220 230" aria-hidden="true">
+      <ellipse cx="110" cy="220" rx="72" ry="8" fill="rgba(0,0,0,.35)"/>
+      <g id="boxBody">
+        <rect x="32" y="112" width="156" height="104" rx="9" fill="#ff8fb1"/>
+        <rect x="98" y="112" width="24" height="104" fill="#fff0dc"/>
+        <rect x="32" y="196" width="156" height="20" rx="9" fill="#e0587f" opacity=".35"/>
+      </g>
+      <g id="lid">
+        <rect x="20" y="84" width="180" height="36" rx="9" fill="#e0587f"/>
+        <rect x="98" y="84" width="24" height="36" fill="#fff0dc"/>
+        <path d="M110 84 C74 34 30 58 66 84 Z" fill="#fff0dc"/>
+        <path d="M110 84 C146 34 190 58 154 84 Z" fill="#fff0dc"/>
+        <path d="M110 84 C88 52 62 62 80 84 Z" fill="#ffc86b"/>
+        <path d="M110 84 C132 52 158 62 140 84 Z" fill="#ffc86b"/>
+        <circle cx="110" cy="82" r="11" fill="#ffc86b"/>
+      </g>
+    </svg>
+  </button>
+  <p id="giftMsg">Ada kado buat kamu. Pencet kadonya.</p>
+  <div id="backdrop"></div>
+  <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="qText">
+    <div id="dots"></div>
+    <p id="qNum"></p>
+    <h2 id="qText"></h2>
+    <div id="opts"></div>
+  </div>
+</section>
+
+<!-- 3. Surat -->
+<section id="letterStage" class="stage">
+  <div id="paper" tabindex="0" aria-label="Surat">
+    <p id="letterText"></p>
+    <p id="skipHint" class="small" style="color:#8a6a78">Pencet kertasnya buat langsung baca semua</p>
+  </div>
+</section>
+
+<canvas id="confetti"></canvas>
+
+<script>
+/* ============================================================
+   GANTI DI SINI: soal kuis dan isi surat.
+   Soal di bawah cuma contoh. Isi pertanyaan, pilihan, dan
+   nomor jawaban benar (c, dihitung dari 0) sesuai cerita kalian.
+   ============================================================ */
+var QUIZ = [
+  { q: "Pertama kali kita ngobrol, lewat apa?",
+    a: ["Chat", "Ketemu langsung", "Telepon", "Lewat teman"], c: 1 },
+  { q: "Makanan yang paling sering kita pesan bareng?",
+    a: ["Bakso", "Seblak", "Nasi goreng", "Martabak"], c: 1 },
+  { q: "Panggilan aku buat kamu yang paling sering?",
+    a: ["Cantik", "My lop", "Bocil", "Sayang"], c: 3 },
+  { q: "Hal yang paling sering bikin kita ketawa bareng?",
+    a: ["Chat random", "Video lucu", "Cerita lucu", "Gaya ngomong kita"], c: 2 },
+  { q: "Kalau lagi bareng, kita paling suka ngapain?",
+    a: ["Jalan-jalan", "Nonton", "Makan", "Ngobrol sampai lupa waktu"], c: 3 }
+];
+
+var LETTER =
+"Sayang,\n\n" +
+"Selamat ulang tahun, my lop.\n\n" +
+"Aku bikin ini sendiri, biar kamu punya satu hadiah yang cuma ada satu di dunia. Kuisnya mungkin bikin kamu mikir, tapi aku tau kamu bakal lolos semua.\n\n" +
+"Makasih udah jadi orang yang bikin hari-hariku lebih ringan. Makasih udah sabar, udah ketawa bareng, udah ada. Hal-hal kecil dari kamu itu yang paling aku inget.\n\n" +
+"Di umur yang baru ini, aku harap kamu makin sehat, makin bahagia, dan semua yang kamu mau pelan-pelan ketemu jalannya. Kalau lagi capek, inget ya, ada aku.\n\n" +
+"Lilinnya udah mati, kadonya udah kebuka. Sisanya tinggal peluk aku nanti.\n\n" +
+"Peluk sayang,\naku";
+/* ============================================================ */
+
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- Tahap ---------- */
+  function show(id) {
+    var all = document.querySelectorAll(".stage");
+    for (var i = 0; i < all.length; i++) all[i].classList.toggle("on", all[i].id === id);
+  }
+
+  /* ---------- Audio ---------- */
+  var ac = null, master = null, mus = null, bus = null, sched = null, nextT = 0, beat = 0, musicOn = true;
+  var CHORDS = [
+    { bass: 48, notes: [60, 64, 67, 72] },
+    { bass: 45, notes: [57, 60, 64, 69] },
+    { bass: 41, notes: [53, 57, 60, 65] },
+    { bass: 43, notes: [55, 59, 62, 67] }
+  ];
+  var ARP = [0, 1, 2, 3, 2, 1, 2, 1];
+  var MEL = [
+    [84, -1, -1, 79, -1, -1, 76, -1],
+    [81, -1, -1, 76, -1, -1, 72, -1],
+    [77, -1, -1, 81, -1, -1, 84, -1],
+    [79, -1, -1, 83, -1, -1, 79, -1]
+  ];
+  function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+  function note(midi, t, dur, vol, dest) {
+    var o1 = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), g2 = ac.createGain();
+    o1.type = "sine"; o1.frequency.value = hz(midi);
+    o2.type = "triangle"; o2.frequency.value = hz(midi) * 2; g2.gain.value = 0.22;
+    o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(dest || bus);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o1.start(t); o2.start(t); o1.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+  }
+
+  function pad(midi, t, dur, vol) {
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sine"; o.frequency.value = hz(midi);
+    o.connect(g); g.connect(bus);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.6);
+    g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+
+  function schedule() {
+    if (!ac) return;
+    if (nextT < ac.currentTime) nextT = ac.currentTime + 0.05;
+    while (nextT < ac.currentTime + 0.35) {
+      var bar = Math.floor(beat / 8) % 4, s = beat % 8, ch = CHORDS[bar];
+      if (s === 0) {
+        pad(ch.bass, nextT, 3.4, 0.07);
+        pad(ch.notes[1] - 12, nextT, 3.4, 0.035);
+      }
+      note(ch.notes[ARP[s]], nextT, 1.5, 0.1);
+      var m = MEL[bar][s];
+      if (m > 0) note(m, nextT, 2.1, 0.06);
+      nextT += 0.42;
+      beat++;
+    }
+  }
+
+  function initAudio() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = 0.9; master.connect(ac.destination);
+      mus = ac.createGain(); mus.gain.value = 0.8; mus.connect(master);
+      bus = ac.createGain();
+      var lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2600;
+      var dl = ac.createDelay(1); dl.delayTime.value = 0.36;
+      var fb = ac.createGain(); fb.gain.value = 0.34;
+      var dlp = ac.createBiquadFilter(); dlp.type = "lowpass"; dlp.frequency.value = 1800;
+      bus.connect(lp); lp.connect(mus);
+      bus.connect(dl); dl.connect(dlp); dlp.connect(fb); fb.connect(dl); dlp.connect(mus);
+      if (ac.state === "suspended") ac.resume();
+      nextT = ac.currentTime + 0.1;
+      sched = setInterval(schedule, 120);
+    } catch (e) { ac = null; }
+  }
+
+  function sfxDest() { return master; }
+  function blow() {
+    if (!ac) return;
+    try {
+      var len = Math.floor(ac.sampleRate * 0.3), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      var src = ac.createBufferSource(); src.buffer = buf;
+      var bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1300; bp.Q.value = 0.7;
+      var g = ac.createGain(); g.gain.value = 0.3;
+      src.connect(bp); bp.connect(g); g.connect(sfxDest()); src.start();
+    } catch (e) {}
+  }
+  function chime(list, step, vol) {
+    if (!ac) return;
+    var t = ac.currentTime + 0.02;
+    for (var i = 0; i < list.length; i++) note(list[i], t + i * step, 1.1, vol || 0.12, sfxDest());
+  }
+  function pop() {
+    if (!ac) return;
+    try {
+      var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+      o.type = "sine"; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.18);
+      g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+      o.connect(g); g.connect(sfxDest()); o.start(t); o.stop(t + 0.22);
+    } catch (e) {}
+  }
+
+  var muteBtn = $("#mute");
+  muteBtn.addEventListener("click", function () {
+    musicOn = !musicOn;
+    if (master) master.gain.value = musicOn ? 0.9 : 0;
+    muteBtn.textContent = musicOn ? "Musik nyala" : "Musik mati";
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (!ac) return;
+    if (document.hidden) ac.suspend();
+    else ac.resume();
+  });
+
+  /* ---------- Konfeti ---------- */
+  var cv = $("#confetti"), cx = cv.getContext("2d"), parts = [], raf = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var COLORS = ["#ff8fb1", "#ffc86b", "#fff0dc", "#8fe3c6", "#b9a2ff", "#e0587f"];
+  function sizeCanvas() {
+    cv.width = Math.floor(window.innerWidth * dpr);
+    cv.height = Math.floor(window.innerHeight * dpr);
+  }
+  sizeCanvas();
+  window.addEventListener("resize", sizeCanvas);
+
+  function burst(n, x, y, power, spread) {
+    var W = window.innerWidth, H = window.innerHeight;
+    if (reduce) n = Math.round(n / 3);
+    for (var i = 0; i < n; i++) {
+      var a = -Math.PI / 2 + (Math.random() - 0.5) * spread;
+      var v = (0.45 + Math.random() * 0.55) * power * H / 38;
+      parts.push({
+        x: x * W, y: y * H,
+        vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+        w: 6 + Math.random() * 7, h: 9 + Math.random() * 9,
+        r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.4,
+        c: COLORS[Math.floor(Math.random() * COLORS.length)],
+        flip: Math.random() * 6.28
+      });
+    }
+    if (!raf) raf = requestAnimationFrame(loop);
+  }
+  var last = 0;
+  function loop(ts) {
+    var dt = last ? Math.min((ts - last) / 16.67, 2.5) : 1; last = ts;
+    cx.setTransform(1, 0, 0, 1, 0, 0);
+    cx.clearRect(0, 0, cv.width, cv.height);
+    cx.scale(dpr, dpr);
+    var H = window.innerHeight, alive = [];
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      p.vy += 0.34 * dt; p.vx *= Math.pow(0.992, dt); p.vy *= Math.pow(0.992, dt);
+      p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; p.flip += 0.15 * dt;
+      if (p.y < H + 30) {
+        cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.scale(1, Math.cos(p.flip));
+        cx.fillStyle = p.c; cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); cx.restore();
+        alive.push(p);
+      }
+    }
+    parts = alive;
+    if (parts.length) raf = requestAnimationFrame(loop);
+    else { raf = 0; last = 0; cx.clearRect(0, 0, cv.width, cv.height); }
+  }
+  function bigConfetti() {
+    burst(90, 0.5, 0.95, 30, 1.5);
+    setTimeout(function () { burst(70, 0.08, 1.0, 28, 0.9); burst(70, 0.92, 1.0, 28, 0.9); pop(); }, 260);
+    setTimeout(function () { burst(80, 0.5, 0.9, 32, 2); }, 700);
+  }
+
+  /* ---------- Kue ---------- */
+  var NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  var cake = $("#cake");
+  (function drawCake() {
+    var defs = el("defs", {}, cake);
+    var rg = el("radialGradient", { id: "gl" }, defs);
+    el("stop", { offset: "0", "stop-color": "#ffd98a", "stop-opacity": ".95" }, rg);
+    el("stop", { offset: "1", "stop-color": "#ffc86b", "stop-opacity": "0" }, rg);
+    el("ellipse", { cx: 160, cy: 292, rx: 152, ry: 14, fill: "#3a2150" }, cake);
+    el("ellipse", { cx: 160, cy: 288, rx: 152, ry: 14, fill: "#5a3a78" }, cake);
+    el("rect", { x: 28, y: 200, width: 264, height: 86, rx: 18, fill: "#e0587f" }, cake);
+    el("rect", { x: 28, y: 200, width: 264, height: 26, rx: 13, fill: "#fff0dc" }, cake);
+    [48, 96, 150, 206, 258].forEach(function (x, i) {
+      el("rect", { x: x - 7, y: 214, width: 14, height: 22 + (i % 2) * 10, rx: 7, fill: "#fff0dc" }, cake);
+    });
+    el("rect", { x: 58, y: 132, width: 204, height: 74, rx: 16, fill: "#ff8fb1" }, cake);
+    el("rect", { x: 58, y: 132, width: 204, height: 26, rx: 13, fill: "#fff0dc" }, cake);
+    [78, 118, 168, 214, 244].forEach(function (x, i) {
+      el("rect", { x: x - 7, y: 146, width: 14, height: 20 + ((i + 1) % 2) * 10, rx: 7, fill: "#fff0dc" }, cake);
+    });
+    var sp = [[70, 238, "#ffc86b", 20], [112, 258, "#8fe3c6", -30], [160, 244, "#b9a2ff", 60], [205, 262, "#ffc86b", -10],
+              [248, 240, "#8fe3c6", 35], [90, 184, "#8fe3c6", 15], [140, 190, "#ffc86b", -40], [188, 182, "#b9a2ff", 25], [232, 190, "#ffc86b", -20]];
+    sp.forEach(function (s) {
+      el("rect", { x: s[0], y: s[1], width: 9, height: 3.5, rx: 1.7, fill: s[2], transform: "rotate(" + s[3] + " " + s[0] + " " + s[1] + ")" }, cake);
+    });
+    var cols = ["#b9a2ff", "#8fe3c6", "#ffc86b", "#8fe3c6", "#b9a2ff"];
+    [84, 122, 160, 198, 236].forEach(function (x, i) {
+      var g = el("g", { "class": "candle", "data-i": i, role: "button", "aria-label": "Lilin " + (i + 1) }, cake);
+      el("circle", { "class": "glow", cx: x, cy: 78, r: 26, fill: "url(#gl)" }, g);
+      el("rect", { x: x - 5, y: 98, width: 10, height: 42, rx: 3, fill: cols[i] }, g);
+      el("rect", { x: x - 5, y: 108, width: 10, height: 5, fill: "rgba(255,255,255,.45)" }, g);
+      el("rect", { x: x - 5, y: 120, width: 10, height: 5, fill: "rgba(255,255,255,.45)" }, g);
+      el("line", { x1: x, y1: 98, x2: x, y2: 92, stroke: "#4a3350", "stroke-width": 2, "stroke-linecap": "round" }, g);
+      var f = el("g", { "class": "flame" }, g);
+      el("path", { d: "M" + x + " 93 C" + (x - 8) + " 83 " + (x - 7) + " 73 " + x + " 63 C" + (x + 7) + " 73 " + (x + 8) + " 83 " + x + " 93 Z", fill: "#ffae3d" }, f);
+      el("path", { d: "M" + x + " 92 C" + (x - 4) + " 86 " + (x - 3.5) + " 79 " + x + " 73 C" + (x + 3.5) + " 79 " + (x + 4) + " 86 " + x + " 92 Z", fill: "#fff3b0" }, f);
+      el("path", { "class": "smoke", d: "M" + x + " 90 C" + (x - 8) + " 80 " + (x + 8) + " 72 " + x + " 62" }, g);
+      el("rect", { x: x - 19, y: 52, width: 38, height: 92, fill: "rgba(0,0,0,0)" }, g);
+    });
+  })();
+
+  var left = 5, cakeDone = false;
+  var title = $("#cakeTitle"), hint = $("#cakeHint"), room = $("#room");
+  function setLit() { room.style.setProperty("--lit", String(left / 5)); }
+  setLit();
+
+  cake.addEventListener("click", function (e) {
+    var t = e.target;
+    while (t && t !== cake && !(t.classList && t.classList.contains("candle"))) t = t.parentNode;
+    if (!t || t === cake || t.classList.contains("out") || cakeDone) return;
+    t.classList.add("out");
+    left--;
+    blow();
+    setLit();
+    if (left > 0) {
+      title.textContent = left === 1 ? "Tinggal satu lagi" : "Sisa " + left + " lilin";
+      hint.textContent = "";
+    } else {
+      cakeDone = true;
+      title.textContent = "Selamat ulang tahun, Sayang!";
+      title.classList.add("party");
+      hint.textContent = "";
+      chime([72, 76, 79, 84, 88], 0.11, 0.13);
+      bigConfetti();
+      setTimeout(toGift, 4200);
+    }
+  });
+
+  /* ---------- Kado & kuis ---------- */
+  var gift = $("#gift"), giftMsg = $("#giftMsg"), sheet = $("#sheet"), backdrop = $("#backdrop");
+  var qi = 0, locked = false, busy = false;
+
+  function toGift() {
+    show("giftStage");
+    $("#room").style.setProperty("--lit", "0");
+    chime([79, 84], 0.12, 0.08);
+  }
+
+  function renderQ() {
+    var item = QUIZ[qi];
+    var dots = $("#dots"); dots.innerHTML = "";
+    for (var i = 0; i < QUIZ.length; i++) {
+      var d = document.createElement("i");
+      d.className = i < qi ? "done" : (i === qi ? "now" : "");
+      dots.appendChild(d);
+    }
+    $("#qNum").textContent = "Soal " + (qi + 1) + " dari " + QUIZ.length;
+    $("#qText").textContent = item.q;
+    var box = $("#opts"); box.innerHTML = "";
+    item.a.forEach(function (txt, idx) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "opt"; b.textContent = txt;
+      b.addEventListener("click", function () { answer(b, idx); });
+      box.appendChild(b);
+    });
+    locked = false;
+  }
+
+  function openSheet() { qi = 0; renderQ(); sheet.classList.add("on"); backdrop.classList.add("on"); }
+  function closeSheet() { sheet.classList.remove("on"); backdrop.classList.remove("on"); }
+
+  gift.addEventListener("click", function () {
+    if (busy) return;
+    busy = true;
+    giftMsg.textContent = "";
+    openSheet();
+  });
+
+  function answer(btn, idx) {
+    if (locked) return;
+    locked = true;
+    if (idx === QUIZ[qi].c) {
+      btn.classList.add("ok");
+      chime([84, 88], 0.09, 0.1);
+      setTimeout(function () {
+        qi++;
+        if (qi >= QUIZ.length) win(); else renderQ();
+      }, 650);
+    } else {
+      btn.classList.add("bad");
+      if (ac) { note(52, ac.currentTime + 0.01, 0.5, 0.12, master); note(47, ac.currentTime + 0.16, 0.6, 0.12, master); }
+      setTimeout(fail, 800);
+    }
+  }
+
+  function fail() {
+    closeSheet();
+    setTimeout(function () {
+      gift.classList.add("flee");
+      giftMsg.textContent = "Salah! Kadonya kabur...";
+    }, 250);
+    setTimeout(function () {
+      gift.classList.remove("flee");
+      gift.classList.add("back");
+      giftMsg.textContent = "Kadonya balik lagi. Pencet buat coba dari soal 1.";
+      chime([76, 79], 0.1, 0.07);
+    }, 1900);
+    setTimeout(function () {
+      gift.classList.remove("back");
+      busy = false;
+    }, 2950);
+  }
+
+  function win() {
+    closeSheet();
+    giftMsg.textContent = "";
+    $("#giftGlow").classList.add("on");
+    setTimeout(function () {
+      gift.classList.add("opening");
+      chime([72, 76, 79, 84, 88, 91], 0.12, 0.12);
+      burst(80, 0.5, 0.55, 26, 2.4);
+    }, 400);
+    setTimeout(function () { show("letterStage"); startLetter(); }, 2300);
+  }
+
+  /* ---------- Surat ---------- */
+  var paper = $("#paper"), textEl = $("#letterText"), skipHint = $("#skipHint");
+  var typing = false, finished = false, node = null, cursor = null;
+
+  function startLetter() {
+    node = document.createTextNode("");
+    cursor = document.createElement("span"); cursor.id = "cursor";
+    textEl.textContent = "";
+    textEl.appendChild(node); textEl.appendChild(cursor);
+    typing = true; finished = false;
+    var i = 0;
+    function tick() {
+      if (!typing) return;
+      if (i >= LETTER.length) { finishLetter(); return; }
+      var ch = LETTER.charAt(i++);
+      node.nodeValue = LETTER.slice(0, i);
+      paper.scrollTop = paper.scrollHeight;
+      var d = 44;
+      if (ch === "," ) d = 210;
+      else if (ch === "." || ch === "!" || ch === "?") d = 420;
+      else if (ch === "\n") d = 240;
+      setTimeout(tick, d);
+    }
+    setTimeout(tick, 1200);
+  }
+  function finishLetter() {
+    if (finished) return;
+    finished = true; typing = false;
+    node.nodeValue = LETTER;
+    if (cursor) cursor.style.display = "none";
+    skipHint.style.display = "none";
+    paper.scrollTop = paper.scrollHeight;
+    chime([79, 84, 88], 0.14, 0.08);
+    burst(60, 0.5, 1.0, 26, 1.6);
+  }
+  paper.addEventListener("click", function () {
+    if (typing && !finished) { typing = false; node.nodeValue = LETTER; finishLetter(); }
+  });
+
+  /* ---------- Mulai ---------- */
+  $("#startBtn").addEventListener("click", function () {
+    initAudio();
+    muteBtn.classList.add("on");
+    show("cakeStage");
+  });
+})();
+</script>
+
+
+</body></html>
